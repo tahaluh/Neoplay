@@ -39,3 +39,11 @@ type="required"
 versionRange="[5.0,)"
 ordering="NONE"
 side="BOTH"
+
+# Only the server needs this optional API; existing Voice Chat clients need no replay add-on.
+[[dependencies.${mod_id}]]
+modId="voicechat"
+type="optional"
+versionRange="[1.21.1-2.6.20,)"
+ordering="AFTER"
+side="SERVER"

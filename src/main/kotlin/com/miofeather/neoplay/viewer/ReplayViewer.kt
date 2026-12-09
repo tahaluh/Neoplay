@@ -99,6 +99,16 @@ class ReplayViewer internal constructor(
 
     private var target = Duration.ZERO
 
+    /** Set by camera-follow integrations for recipient-specific room/radio audio. */
+    @Volatile var voicePerspective: UUID? = null
+    @Volatile var voiceEnabled: Boolean = true
+        private set
+
+    fun setVoiceEnabled(enabled: Boolean) {
+        voiceEnabled = enabled
+        com.miofeather.neoplay.voice.ReplayVoice.reset(this.player.uuid)
+    }
+
     private var position = Vec3.ZERO
 
     val server: MinecraftServer
@@ -155,6 +165,7 @@ class ReplayViewer internal constructor(
         }
         this.removeReplayState()
         this.streamJob?.cancel()
+        com.miofeather.neoplay.voice.ReplayVoice.reset(this.player.uuid)
         this.teleported = false
         this.target = Duration.ZERO
 
@@ -188,6 +199,7 @@ class ReplayViewer internal constructor(
             return
         }
 
+        com.miofeather.neoplay.voice.ReplayVoice.end(this.player.uuid)
         this.closed = true
         this.started = false
         val job = this.streamJob
@@ -218,6 +230,7 @@ class ReplayViewer internal constructor(
         if (this.progress > timestamp) {
             this.restart()
         }
+        com.miofeather.neoplay.voice.ReplayVoice.reset(this.player.uuid)
         this.target = timestamp
         return true
     }
@@ -239,6 +252,7 @@ class ReplayViewer internal constructor(
         if (speed <= 0) {
             throw IllegalArgumentException("Cannot set non-positive speed multiplier!")
         }
+        com.miofeather.neoplay.voice.ReplayVoice.reset(this.player.uuid)
         this.speedMultiplier = speed
         this.sendTickingState()
     }
@@ -247,6 +261,7 @@ class ReplayViewer internal constructor(
         if (this.paused == paused) {
             return false
         }
+        com.miofeather.neoplay.voice.ReplayVoice.reset(this.player.uuid)
         this.paused = paused
         this.sendTickingState()
         this.updateProgress(this.progress)
@@ -377,6 +392,10 @@ class ReplayViewer internal constructor(
     }
 
     private fun sendPlayPacket(data: PacketData, active: Supplier<Boolean>) {
+        if (!active.get()) return
+        if (com.miofeather.neoplay.voice.ReplayVoice.consume(data.packet, this.player.uuid,
+                this.voiceEnabled && !this.paused && this.speedMultiplier == 1f && data.time.milliseconds >= this.target,
+                this.voicePerspective)) return
         val packet = data.packet.toClientboundPlayPacket(this.gameProtocol)
 
         if (this.shouldSendPacket(packet)) {
@@ -420,6 +439,7 @@ class ReplayViewer internal constructor(
     private fun setForReplayView() {
         // Viewing removes the player from the live world; do not record playback or snapshot an absent player.
         com.miofeather.neoplay.player.PlayerRecorders.get(this.player)?.stop(true)
+        com.miofeather.neoplay.voice.ReplayVoice.begin(this.player)
         this.removeFromServer()
         this.connection.startViewingReplay(this)
 

@@ -23,13 +23,18 @@ object ReplayViewerPackets {
     fun shouldReplay(packet: Packet<*>): Boolean = packet !is ClientboundKeepAlivePacket &&
         packet !is ClientboundPingPacket && packet !is ClientboundDisconnectPacket
 
+    internal fun isLiveVoicePayload(payload: net.minecraft.network.protocol.common.custom.CustomPacketPayload): Boolean =
+        payload.type().id.namespace == "voicechat"
+
     @JvmStatic
     fun clientboundBypass(packet: Packet<*>): Boolean {
-        return ALLOWED_CLIENTBOUND.contains(packet::class.java)
+        return ALLOWED_CLIENTBOUND.contains(packet::class.java) ||
+            (packet is net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket && isLiveVoicePayload(packet.payload))
     }
 
     @JvmStatic
     fun serverboundBypass(packet: Packet<*>): Boolean {
-        return ALLOWED_SERVERBOUND.contains(packet::class.java)
+        return ALLOWED_SERVERBOUND.contains(packet::class.java) ||
+            (packet is net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket && isLiveVoicePayload(packet.payload))
     }
 }

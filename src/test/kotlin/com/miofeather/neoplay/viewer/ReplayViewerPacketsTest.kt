@@ -14,4 +14,15 @@ class ReplayViewerPacketsTest {
     @Test fun `recorded ping is not sent to the real connection`() {
         assertFalse(ReplayViewerPackets.shouldReplay(ClientboundPingPacket(42)))
     }
+    @Test fun `only live voice control payloads can bypass the viewer filter`() {
+        fun payload(id: String): net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+            return object : net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+                override fun type() = net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<net.minecraft.network.protocol.common.custom.CustomPacketPayload>(net.minecraft.resources.ResourceLocation.parse(id))
+            }
+        }
+        assertTrue(ReplayViewerPackets.isLiveVoicePayload(payload("voicechat:secret")))
+        assertTrue(ReplayViewerPackets.isLiveVoicePayload(payload("voicechat:request_secret")))
+        assertFalse(ReplayViewerPackets.isLiveVoicePayload(payload("neoplay:voice_opus_v1")))
+        assertFalse(ReplayViewerPackets.isLiveVoicePayload(payload("other:world_action")))
+    }
 }

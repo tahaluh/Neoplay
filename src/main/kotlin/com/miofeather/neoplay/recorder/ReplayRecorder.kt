@@ -339,6 +339,7 @@ abstract class ReplayRecorder(
     protected open fun canRecordPacket(packet: Packet<*>): Boolean {
         if (packet is ClientboundCustomPayloadPacket) {
             val payload = packet.payload
+            if (payload.type().id.namespace == "voicechat") return false
             if (payload is RecordablePayload && !payload.shouldRecord()) {
                 return false
             }

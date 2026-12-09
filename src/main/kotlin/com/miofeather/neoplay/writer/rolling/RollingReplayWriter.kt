@@ -62,7 +62,9 @@ class RollingReplayWriter(override val recorder: ReplayRecorder, override val pa
             encodePacket(packet, protocol, buf)
             val bytes = ByteArray(buf.readableBytes()); buf.getBytes(buf.readerIndex(), bytes)
             val name = packet.javaClass.simpleName
-            val transient = listOf("Sound", "Particle", "Chat", "Title", "Animate", "LevelEvent", "DamageEvent").any(name::contains)
+            val voice = packet is net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket &&
+                packet.payload is com.miofeather.neoplay.voice.VoiceFramePayload
+            val transient = voice || listOf("Sound", "Particle", "Chat", "Title", "Animate", "LevelEvent", "DamageEvent").any(name::contains)
             buffer.append(timestamp, bytes, transient)
             if (packet is ClientboundAddEntityPacket && packet.type == EntityType.PLAYER) players.add(packet.uuid.toString())
             CompletableFuture.completedFuture(bytes.size)

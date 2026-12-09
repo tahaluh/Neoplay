@@ -40,12 +40,6 @@ sourceSets.main.resources {
     exclude("fabric.mod.json")
 }
 
-sourceSets.main {
-    kotlin {
-        exclude 'com/miofeather/neoplay/compat/voicechat/**'
-    }
-}
-
 configurations {
     runtimeClasspath.extendsFrom localRuntime
     modRuntimeLibraries
@@ -99,6 +93,8 @@ neoForge {
 }
 
 dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.20'
+    testImplementation 'de.maxhenkel.voicechat:voicechat-api:2.6.20'
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2'

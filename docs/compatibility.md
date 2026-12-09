@@ -61,3 +61,7 @@ recordings/cmagic/<session>/<role>/<name>/
 7. 如果是 CMagic 自动录制，提供 CMagic 会话名、role 和玩家目录名
 
 如果 `/replay view` 报错，请同时说明打开的是 `.mcpr` 还是 `.zip`。`.zip` 不是 `/replay view` 的目标格式。
+
+## Simple Voice Chat
+
+Optional compressed voice recording and server-viewer playback are described in [Server-side voice recordings](voice-chat.md). No client replay add-on is required for native playback.

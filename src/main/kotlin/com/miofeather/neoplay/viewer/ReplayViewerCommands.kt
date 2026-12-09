@@ -53,6 +53,16 @@ object ReplayViewerCommands {
                 Commands.literal("view").then(
                     Commands.literal("close").executes(::stopViewingReplay)
                 ).then(
+                    Commands.literal("voice").then(Commands.literal("on").executes { context ->
+                        context.source.getReplayViewer().setVoiceEnabled(true)
+                        context.source.sendSuccess({ Component.literal("Replay voice enabled (normal speed only).") }, false)
+                        Command.SINGLE_SUCCESS
+                    }).then(Commands.literal("off").executes { context ->
+                        context.source.getReplayViewer().setVoiceEnabled(false)
+                        context.source.sendSuccess({ Component.literal("Replay voice muted.") }, false)
+                        Command.SINGLE_SUCCESS
+                    })
+                ).then(
                     Commands.literal("speed").then(
                         Commands.argument("multiplier", FloatArgumentType.floatArg(0.05F)).executes(::setViewingReplaySpeed)
                     )

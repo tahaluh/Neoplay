@@ -54,10 +54,12 @@ class ServerReplay(modEventBus: IEventBus, modContainer: ModContainer) {
 
     private fun onServerStopping(event: ServerStoppingEvent) {
         com.miofeather.neoplay.writer.rolling.RollingReplayWriter.awaitExports()
+        com.miofeather.neoplay.voice.ReplayVoice.shutdown()
         ReplayHttpServer.stop()
     }
 
     private fun onServerTick(event: ServerTickEvent.Post) {
+        com.miofeather.neoplay.voice.ReplayVoice.tick(event.server)
         PlayerRecorders.recorders().forEach(PlayerRecorder::tick)
         ChunkRecorders.recorders().forEach(ChunkRecorder::tick)
     }
