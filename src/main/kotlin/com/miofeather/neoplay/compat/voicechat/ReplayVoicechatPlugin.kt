@@ -19,7 +19,8 @@ import java.util.concurrent.atomic.AtomicLong
 class ReplayVoicechatPlugin : VoicechatPlugin, ReplayVoice.Backend {
     private lateinit var api: VoicechatServerApi
     private data class Pending(val receiver: UUID, val frame: VoiceFrame, val positioned: Boolean)
-    private data class View(val connection: VoicechatConnection, val channels: MutableMap<UUID, UUID> = HashMap(), var sequence: Long = 0)
+    private data class Stream(val id: UUID = UUID.randomUUID(), var sequence: Long = 0)
+    private data class View(val connection: VoicechatConnection, val channels: MutableMap<Pair<UUID, UUID>, Stream> = LinkedHashMap())
     private val pending = ArrayBlockingQueue<Pending>(2048)
     private val views = ConcurrentHashMap<UUID, View>()
     private val dropped = AtomicLong()
@@ -110,10 +111,10 @@ class ReplayVoicechatPlugin : VoicechatPlugin, ReplayVoice.Backend {
         views[viewer]?.let { view -> synchronized(view) {
             sending.set(true)
             try {
-                for (channel in view.channels.values) runCatching {
+                for (stream in view.channels.values) runCatching {
                     api.sendStaticSoundPacketTo(view.connection,
-                        api.createPacket().staticSoundPacketBuilder().sender(viewer).channelId(channel)
-                            .sequenceNumber(view.sequence++).opusEncodedData(ByteArray(0)).build())
+                        api.createPacket().staticSoundPacketBuilder().sender(viewer).channelId(stream.id)
+                            .sequenceNumber(stream.sequence++).opusEncodedData(ByteArray(0)).build())
                 }
             } finally { sending.remove(); view.channels.clear() }
         } }
@@ -122,20 +123,21 @@ class ReplayVoicechatPlugin : VoicechatPlugin, ReplayVoice.Backend {
         val view = views[viewer] ?: return
         synchronized(view) {
             if (views[viewer] !== view) return
-            if (frame.channel !in view.channels && view.channels.size >= 128) view.channels.remove(view.channels.keys.first())
-            val channel = view.channels.getOrPut(frame.channel) { UUID.randomUUID() }
-            // Always use a fresh monotonic sequence, including after rewind/seek.
-            val seq = view.sequence++
+            val key = frame.sender to frame.channel
+            if (key !in view.channels && view.channels.size >= 128) view.channels.remove(view.channels.keys.first())
+            val stream = view.channels.getOrPut(key) { Stream() }
+            // Sequence numbers are contiguous per Opus stream; interleaved speakers must not create false packet loss.
+            val seq = stream.sequence++
             sending.set(true)
             try {
                 val packet = api.createPacket()
                 if (frame.spatial) {
                     api.sendLocationalSoundPacketTo(view.connection, packet.locationalSoundPacketBuilder()
-                        .sender(viewer).channelId(channel).sequenceNumber(seq).opusEncodedData(frame.opus)
+                        .sender(viewer).channelId(stream.id).sequenceNumber(seq).opusEncodedData(frame.opus)
                         .position(api.createPosition(frame.x, frame.y, frame.z)).distance(frame.distance).build())
                 } else {
                     api.sendStaticSoundPacketTo(view.connection, packet.staticSoundPacketBuilder()
-                        .sender(viewer).channelId(channel).sequenceNumber(seq).opusEncodedData(frame.opus).build())
+                        .sender(viewer).channelId(stream.id).sequenceNumber(seq).opusEncodedData(frame.opus).build())
                 }
             } finally { sending.remove() }
         }
